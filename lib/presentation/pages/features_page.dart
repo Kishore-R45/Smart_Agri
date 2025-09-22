@@ -7,6 +7,7 @@ import 'government_schemes_page.dart';
 import 'officers_page.dart';
 import 'language_page.dart';
 import 'faq_page.dart';
+import 'helpline_page.dart';
 
 class FeaturesPage extends StatelessWidget {
   const FeaturesPage({Key? key}) : super(key: key);
@@ -52,6 +53,12 @@ class FeaturesPage extends StatelessWidget {
             'Agri Officers',
             OfficersPage(),
           ),
+          _buildFeatureCard(
+  context,
+  Icons.emergency,
+  'Helpline & Support',
+  HelplinePage(),
+),
           _buildFeatureCard(
             context,
             Icons.language,
