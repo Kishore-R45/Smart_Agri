@@ -3,13 +3,16 @@ import 'package:provider/provider.dart';
 import '../../core/constants/colors.dart';
 import '../../core/utils/validators.dart';
 import '../providers/auth_provider.dart';
+import '../providers/translation_provider.dart';
 import '../widgets/custom_textfield.dart';
 import '../widgets/rounded_button.dart';
 import 'otp_verification_page.dart';
 import 'signup_page.dart';
-import '../../services/auth_service.dart'; // <-- Add this import
+import '../../services/auth_service.dart'; // Auth service
 
 class LoginPage extends StatefulWidget {
+  const LoginPage({Key? key}) : super(key: key);
+
   @override
   _LoginPageState createState() => _LoginPageState();
 }
@@ -21,6 +24,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
+    final translationProvider = Provider.of<TranslationProvider>(context);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -31,13 +35,17 @@ class _LoginPageState extends State<LoginPage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              // You can switch between logo image or icon
               Image.asset(
-                'assets/images/agri_logo.png', // Add your logo asset
+                'assets/images/agri_logo.png',
                 height: 120,
               ),
+              // Or replace with:
+              // Icon(Icons.agriculture, size: 100, color: AppColors.primaryGreen),
+
               SizedBox(height: 32),
               Text(
-                'Welcome to Smart Agriculture',
+                translationProvider.translate('welcome_agriculture'),
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
@@ -46,7 +54,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
               SizedBox(height: 8),
               Text(
-                'Enter your phone number to continue',
+                translationProvider.translate('enter_phone_continue'),
                 style: TextStyle(
                   fontSize: 16,
                   color: AppColors.textLight,
@@ -55,21 +63,27 @@ class _LoginPageState extends State<LoginPage> {
               ),
               SizedBox(height: 32),
               CustomTextField(
-                label: 'Phone Number',
+                label: translationProvider.translate('phone_number'),
                 keyboardType: TextInputType.phone,
                 controller: _phoneController,
                 validator: Validators.validatePhone,
               ),
               SizedBox(height: 24),
+
+              // Error display if any
+              
+
+              // Send OTP button
               RoundedButton(
-                text: 'Send OTP',
+                text: translationProvider.translate('Send OTP'),
                 isLoading: authProvider.isLoading,
                 onPressed: () async {
                   if (_formKey.currentState!.validate()) {
                     authProvider.setLoading(true);
-                    bool success = await AuthService.sendOtp(_phoneController.text);
+                    bool success =
+                        await AuthService.sendOtp(_phoneController.text);
                     authProvider.setLoading(false);
-                    
+
                     if (success) {
                       Navigator.push(
                         context,
@@ -88,7 +102,10 @@ class _LoginPageState extends State<LoginPage> {
                   }
                 },
               ),
+
               SizedBox(height: 16),
+
+              // Signup navigation
               TextButton(
                 onPressed: () {
                   Navigator.push(
@@ -97,7 +114,7 @@ class _LoginPageState extends State<LoginPage> {
                   );
                 },
                 child: Text(
-                  'New User? Sign Up',
+                  translationProvider.translate('new_user_signup'),
                   style: TextStyle(
                     color: AppColors.primaryGreen,
                     fontWeight: FontWeight.w600,
@@ -109,5 +126,11 @@ class _LoginPageState extends State<LoginPage> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _phoneController.dispose();
+    super.dispose();
   }
 }
