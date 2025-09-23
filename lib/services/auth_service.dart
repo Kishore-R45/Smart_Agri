@@ -2,6 +2,7 @@
 // For demo purposes, we'll simulate API calls
 
 class AuthService {
+  
   static Future<bool> sendOtp(String phone) async {
     // Simulate API call
     await Future.delayed(Duration(seconds: 2));

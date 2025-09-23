@@ -6,8 +6,7 @@ import 'package:open_file/open_file.dart';
 import 'dart:io';
 import '../../core/constants/colors.dart';
 import '../../services/permission_service.dart';
-
-
+import '../../services/chat_service.dart';
 
 class ChatbotPage extends StatefulWidget {
   const ChatbotPage({Key? key}) : super(key: key);
@@ -22,6 +21,8 @@ class _ChatbotPageState extends State<ChatbotPage> {
   final ImagePicker _picker = ImagePicker();
   final stt.SpeechToText _speech = stt.SpeechToText();
   bool _isListening = false;
+  bool _isLoading = false;
+  String? _currentSessionId;
 
   @override
   void initState() {
@@ -33,6 +34,70 @@ class _ChatbotPageState extends State<ChatbotPage> {
     bool available = await _speech.initialize();
     if (!available) {
       print('Speech recognition not available');
+    }
+  }
+
+  Future<void> _sendMessage() async {
+    if (_messageController.text.trim().isEmpty || _isLoading) return;
+    
+    final messageText = _messageController.text.trim();
+    _messageController.clear();
+    
+    // Add user message to UI immediately
+    setState(() {
+      _messages.insert(0, ChatMessage(
+        message: messageText,
+        isUser: true,
+        isImage: false,
+        isFile: false,
+        timestamp: DateTime.now(),
+      ));
+      _isLoading = true;
+    });
+
+    try {
+      final response = await ChatService.sendChatMessage(
+        messageText,
+        'text',
+        _currentSessionId,
+      );
+      
+      if (response['success']) {
+        final data = response['data'];
+        setState(() {
+          _currentSessionId = data['session_id'];
+          _messages.insert(0, ChatMessage(
+            message: data['bot_response']['message'],
+            isUser: false,
+            isImage: false,
+            isFile: false,
+            timestamp: DateTime.now(),
+          ));
+          _isLoading = false;
+        });
+      } else {
+        setState(() {
+          _messages.insert(0, ChatMessage(
+            message: 'Error: ${response['error']}',
+            isUser: false,
+            isImage: false,
+            isFile: false,
+            timestamp: DateTime.now(),
+          ));
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _messages.insert(0, ChatMessage(
+          message: 'Error: Could not send message. Please check your connection.',
+          isUser: false,
+          isImage: false,
+          isFile: false,
+          timestamp: DateTime.now(),
+        ));
+        _isLoading = false;
+      });
     }
   }
 
@@ -168,47 +233,27 @@ class _ChatbotPageState extends State<ChatbotPage> {
                 ),
                 contentPadding: EdgeInsets.symmetric(horizontal: 16),
               ),
+              onSubmitted: (_) => _sendMessage(),
             ),
           ),
           
           // Right side - send button
           IconButton(
-            icon: Icon(Icons.send, color: AppColors.primaryGreen),
-            onPressed: _sendMessage,
+            icon: _isLoading 
+                ? SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.primaryGreen,
+                    ),
+                  )
+                : Icon(Icons.send, color: AppColors.primaryGreen),
+            onPressed: _isLoading ? null : _sendMessage,
           ),
         ],
       ),
     );
-  }
-
-  void _sendMessage() {
-    if (_messageController.text.trim().isNotEmpty) {
-      setState(() {
-        _messages.insert(0, ChatMessage(
-          message: _messageController.text,
-          isUser: true,
-          isImage: false,
-          isFile: false,
-          timestamp: DateTime.now(),
-        ));
-        _messageController.clear();
-      });
-      _simulateBotResponse();
-    }
-  }
-
-  void _simulateBotResponse() {
-    Future.delayed(Duration(seconds: 1), () {
-      setState(() {
-        _messages.insert(0, ChatMessage(
-          message: 'Thank you for your message. How can I help you with your agricultural queries?',
-          isUser: false,
-          isImage: false,
-          isFile: false,
-          timestamp: DateTime.now(),
-        ));
-      });
-    });
   }
 
   Future<void> _takePhoto() async {
@@ -316,6 +361,13 @@ class _ChatbotPageState extends State<ChatbotPage> {
         SnackBar(content: Text('Cannot open this file type')),
       );
     }
+  }
+
+  @override
+  void dispose() {
+    _messageController.dispose();
+    _speech.stop();
+    super.dispose();
   }
 }
 
